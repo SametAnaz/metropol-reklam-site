@@ -231,6 +231,20 @@ export default function Footer() {
               </p>
             </div>
           </div>
+          <p className="mt-6 pb-20 md:pb-2 text-center text-xs text-gray-500">
+            Tasarım ve geliştirme:{" "}
+            <a href="https://sametanaz.com" target="_blank" rel="noopener noreferrer" className="font-medium text-gray-300 hover:text-primary transition-colors">
+              Samet Anaz
+            </a>
+            <span className="mx-2 text-gray-600">|</span>
+            <a href="https://github.com/SametAnaz" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+              GitHub
+            </a>
+            <span className="mx-2 text-gray-600">|</span>
+            <a href="https://www.linkedin.com/in/samet-anaz-995349291/" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+              LinkedIn
+            </a>
+          </p>
         </div>
       </div>
     </footer>

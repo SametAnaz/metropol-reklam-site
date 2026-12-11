@@ -1,42 +1,45 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "../auth/[...nextauth]";
-import prisma from "../../../lib/db";
+import { integer, requireAdmin, sameOrigin } from '../../../lib/apiAuth';
+import prisma from '../../../lib/db';
 
 export default async function handler(req, res) {
-  console.log('API called with method:', req.method);
-  
   try {
-    const session = await getServerSession(req, res, authOptions);
-    console.log('Session:', session);
-    
-    // Session kontrolü
-    if (!session || !session.user) {
-      console.log('No session or user found');
-      return res.status(401).json({ message: 'Giriş gerekli' });
-    }
-    
-    // Aktif kullanıcı kontrolü
-    if (!session.user.isActive) {
-      console.log('User active status:', session.user.isActive);
-      return res.status(401).json({ message: 'Aktif hesap yetkisi gerekli' });
-    }
+    const auth = await requireAdmin(req, res);
+    if (!auth) return;
+    if (req.method === 'GET') return await handleGet(req, res);
+    if (!['PUT', 'DELETE'].includes(req.method)) return res.status(405).end();
+    if (!sameOrigin(req)) return res.status(403).json({ message: 'Geçersiz kaynak' });
 
-    const { method } = req;
-
-    switch (method) {
-      case 'GET':
-        return await handleGet(req, res);
-      case 'PUT':
-        return await handlePut(req, res, session);
-      case 'DELETE':
-        return await handleDelete(req, res, session);
-      default:
-        res.setHeader('Allow', ['GET', 'PUT', 'DELETE']);
-        return res.status(405).json({ message: `Method ${method} not allowed` });
+    const id = integer(req.body?.userId);
+    if (!(id > 0)) return res.status(400).json({ message: 'Geçersiz kullanıcı kimliği' });
+    if (id === auth.user.id) return res.status(400).json({ message: 'Kendi hesabınızda bu işlemi yapamazsınız' });
+    const active = req.body?.updates?.isActive;
+    if (req.method === 'PUT' && typeof active !== 'boolean') {
+      return res.status(400).json({ message: 'Aktiflik durumu geçersiz' });
     }
+    // Serialize the active-admin check with the mutation, including concurrent approvals/removals.
+    const [status, body] = await prisma.$transaction(async tx => {
+      const actor = await tx.user.findUnique({ where: { id: auth.user.id }, select: { isActive: true } });
+      if (!actor?.isActive) return [401, { message: 'Yetkisiz erişim' }];
+      const user = await tx.user.findUnique({ where: { id }, select: { email: true, isActive: true } });
+      if (!user) return [404, { message: 'Kullanıcı bulunamadı' }];
+      if (req.method === 'DELETE') {
+        if (user.isActive) return [403, { message: 'Aktif kullanıcılar silinemez. Önce deaktif yapınız.' }];
+        await tx.user.delete({ where: { id } });
+        return [200, { message: 'Kullanıcı başarıyla silindi', deletedUser: { id, email: user.email } }];
+      }
+      if (user.isActive && !active && await tx.user.count({ where: { isActive: true } }) <= 1) {
+        return [403, { message: 'Son aktif yönetici devre dışı bırakılamaz' }];
+      }
+      const updatedFields = await tx.user.update({
+        where: { id }, data: { isActive: active }, select: { isActive: true, updatedAt: true }
+      });
+      return [200, { message: 'Kullanıcı aktivasyon durumu başarıyla güncellendi', updatedFields }];
+    }, { isolationLevel: 'Serializable' });
+    return res.status(status).json(body);
   } catch (error) {
-    console.error('API Error:', error);
-    return res.status(500).json({ message: 'Sunucu hatası', error: error.message });
+    console.error('User management error:', error);
+    if (error.code === 'P2034') return res.status(409).json({ message: 'Eşzamanlı işlem. Tekrar deneyin.' });
+    return res.status(500).json({ message: 'Sunucu hatası' });
   }
 }
 
@@ -69,99 +72,3 @@ async function handleGet(req, res) {
     return res.status(500).json({ message: 'Kullanıcılar yüklenirken hata oluştu' });
   }
 }
-
-// Kullanıcı güncelleme
-async function handlePut(req, res, session) {
-  console.log('handlePut called with session:', session.user.email);
-  const { userId, updates } = req.body;
-  console.log('Update request:', { userId, updates });
-
-  if (!userId) {
-    return res.status(400).json({ message: 'Kullanıcı ID gerekli' });
-  }
-
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId }
-    });
-
-    if (!user) {
-      return res.status(404).json({ message: 'Kullanıcı bulunamadı' });
-    }
-
-    // Kendini güncellemeyi engelle
-    if (user.id === session.user.id) {
-      return res.status(400).json({ message: 'Kendi hesabınızı güncelleyemezsiniz' });
-    }
-
-    // Sadece hesap aktifliği güncellenebilir
-    if (updates.isActive === undefined) {
-      return res.status(400).json({ message: 'Aktiflik durumu belirtilmeli' });
-    }
-
-    // Boolean değer kontrolü
-    if (typeof updates.isActive !== 'boolean') {
-      return res.status(400).json({ message: 'Aktiflik durumu boolean olmalı' });
-    }
-
-    const updatedUser = await prisma.user.update({
-      where: { id: userId },
-      data: {
-        isActive: updates.isActive,
-        updatedAt: new Date()
-      }
-    });
-
-    return res.status(200).json({ 
-      message: 'Kullanıcı aktivasyon durumu başarıyla güncellendi',
-      updatedFields: {
-        isActive: updatedUser.isActive,
-        updatedAt: updatedUser.updatedAt
-      }
-    });
-  } catch (error) {
-    console.error('Error updating user:', error);
-    return res.status(500).json({ message: 'Kullanıcı güncellenirken hata oluştu' });
-  }
-}
-
-// Kullanıcı silme
-async function handleDelete(req, res, session) {
-  const { userId } = req.body;
-
-  if (!userId) {
-    return res.status(400).json({ message: 'Kullanıcı ID gerekli' });
-  }
-
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId }
-    });
-    
-    if (!user) {
-      return res.status(404).json({ message: 'Kullanıcı bulunamadı' });
-    }
-
-    // Kendini silmeyi engelle
-    if (user.id === session.user.id) {
-      return res.status(400).json({ message: 'Kendi hesabınızı silemezsiniz' });
-    }
-
-    // Aktif kullanıcılar silinemez, sadece deaktif yapılabilir
-    if (user.isActive) {
-      return res.status(403).json({ message: 'Aktif kullanıcılar silinemez. Önce deaktif yapınız.' });
-    }
-
-    await prisma.user.delete({
-      where: { id: userId }
-    });
-
-    return res.status(200).json({ 
-      message: 'Kullanıcı başarıyla silindi',
-      deletedUser: { id: userId, email: user.email }
-    });
-  } catch (error) {
-    console.error('Error deleting user:', error);
-    return res.status(500).json({ message: 'Kullanıcı silinirken hata oluştu' });
-  }
-} 

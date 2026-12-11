@@ -26,8 +26,8 @@ export default function ChangePassword() {
       return;
     }
 
-    if (newPassword.length < 6) {
-      setError('Yeni şifre en az 6 karakter olmalıdır');
+    if (newPassword.length < 10 || newPassword.length > 200) {
+      setError('Yeni şifre 10–200 karakter olmalıdır');
       setLoading(false);
       return;
     }
@@ -98,7 +98,7 @@ export default function ChangePassword() {
 
         <div className="relative">
           <label className="block text-sm font-medium text-gray-700">
-            Yeni Şifre
+            Yeni Şifre (10–200 karakter, mevcut şifreden farklı)
           </label>
           <div className="mt-1 relative rounded-md shadow-sm">
             <input

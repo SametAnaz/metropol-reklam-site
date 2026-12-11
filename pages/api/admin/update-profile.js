@@ -1,53 +1,37 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "../auth/[...nextauth]";
-import prisma from "../../../lib/db";
+import bcrypt from 'bcryptjs';
+import prisma from '../../../lib/db';
+import { requireAdmin, sameOrigin, validEmail } from '../../../lib/apiAuth';
 
 export default async function handler(req, res) {
-  // Only accept PUT requests
-  if (req.method !== 'PUT') {
-    return res.status(405).json({ message: 'Method not allowed' });
+  if (req.method !== 'PUT') return res.status(405).end();
+  if (!sameOrigin(req)) return res.status(403).json({ message: 'Geçersiz kaynak' });
+  const auth = await requireAdmin(req, res);
+  if (!auth) return;
+  const { name, title, bio, currentPassword } = req.body || {};
+  const email = typeof req.body?.email === 'string' && req.body.email.trim().toLowerCase();
+  if (typeof name !== 'string' || !name.trim() || name.length > 80 || !validEmail(email) ||
+      (title != null && (typeof title !== 'string' || title.length > 120)) ||
+      (bio != null && (typeof bio !== 'string' || bio.length > 1000))) {
+    return res.status(400).json({ message: 'Profil bilgileri geçersiz' });
   }
-
   try {
-    // Check authentication
-    const session = await getServerSession(req, res, authOptions);
-    if (!session || !session.user.isActive) {
-      return res.status(401).json({ message: 'Unauthorized' });
+    const where = { id: auth.user.id, email: auth.user.email, isActive: true };
+    if (email !== auth.user.email.toLowerCase()) {
+      const account = await prisma.user.findUnique({ where, select: { password: true } });
+      if (!account || typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > 200 ||
+          !await bcrypt.compare(currentPassword, account.password)) {
+        return res.status(403).json({ message: 'Mevcut şifre hatalı' });
+      }
+      where.password = account.password;
     }
-
-    const { name, email, title, bio } = req.body;
-
-    // Validate required fields
-    if (!name || !email) {
-      return res.status(400).json({ message: 'Name and email are required' });
-    }
-
-    // Update user profile
-    const updatedUser = await prisma.user.update({
-      where: { id: session.user.id },
-      data: {
-        name,
-        email,
-        title,
-        bio,
-      },
+    const user = await prisma.user.update({
+      where, data: { name: name.trim(), email, title, bio },
+      select: { id: true, name: true, email: true, title: true, bio: true }
     });
-
-    // Return the updated user (excluding sensitive fields)
-    const { password, ...userWithoutPassword } = updatedUser;
-    return res.status(200).json({ 
-      message: 'Profile updated successfully',
-      user: userWithoutPassword
-    });
-    
+    return res.status(200).json({ message: 'Profil güncellendi', user });
   } catch (error) {
-    console.error("Profile update API error:", error);
-    
-    // Handle potential errors
-    if (error.code === 'P2002') {
-      return res.status(400).json({ message: 'Email already in use' });
-    }
-    
-    return res.status(500).json({ message: 'Server error' });
+    console.error('Profile update error:', error);
+    if (error.code === 'P2002') return res.status(400).json({ message: 'E-posta zaten kullanılıyor' });
+    return res.status(500).json({ message: 'Profil güncellenemedi' });
   }
 }

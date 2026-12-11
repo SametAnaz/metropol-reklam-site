@@ -267,9 +267,9 @@ export default function ActivityLog() {
                     try {
                       setIsLoading(true);
                       setError('');
-                      const res = await fetch('/api/admin/db-check');
+                      const res = await fetch('/api/admin/db-check', { method: 'POST' });
                       const data = await res.json();
-                      alert(`Veritabanı Durumu:\n\nBağlantı: ${data.connection ? 'Başarılı' : 'Başarısız'}\nTablolar: ${data.tables.join(', ')}\nAktivite Tablosu: ${data.activityTable ? 'Mevcut' : 'Bulunamadı'}\nKullanıcı Sayısı: ${data.userCount}\nLog Sayısı: ${data.logCount}\nTest Logu Oluşturuldu: ${data.testLogCreated ? 'Evet' : 'Hayır'}`);
+                      alert(`Veritabanı Durumu:\n\nBağlantı: ${data.connection ? 'Başarılı' : 'Başarısız'}\nTablo Sayısı: ${data.tableCount}\nAktivite Tablosu: ${data.activityTable ? 'Mevcut' : 'Bulunamadı'}\nKullanıcı Sayısı: ${data.userCount}\nLog Sayısı: ${data.logCount}\nTest Logu Oluşturuldu: ${data.testLogCreated ? 'Evet' : 'Hayır'}`);
                       
                       // Test log oluşturulduysa sayfayı yeniden yükle
                       if (data.testLogCreated) {

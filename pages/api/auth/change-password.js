@@ -1,33 +1,33 @@
 import prisma from '../../../lib/db';
 import bcrypt from 'bcryptjs';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '../auth/[...nextauth]';
+import { requireAdmin, sameOrigin, rateLimit } from '../../../lib/apiAuth';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
-  const session = await getServerSession(req, res, authOptions);
-  if (!session) {
-    return res.status(401).json({ message: 'Not authenticated' });
+  if (!sameOrigin(req)) return res.status(403).json({ message: 'Geçersiz kaynak' });
+  const auth = await requireAdmin(req, res);
+  if (!auth) return;
+  if (!rateLimit(req, 'change-password', { limit: 5, windowMs: 15 * 60000 })) {
+    return res.status(429).json({ message: 'Çok fazla deneme. Daha sonra tekrar deneyin.' });
   }
-
   try {
-    const { currentPassword, newPassword } = req.body;
+    const { currentPassword, newPassword } = req.body || {};
 
-    if (!currentPassword || !newPassword) {
-      return res.status(400).json({ message: 'Current and new password are required' });
+    if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > 200 || typeof newPassword !== 'string') {
+      return res.status(400).json({ message: 'Mevcut şifrenizi ve yeni şifrenizi girin' });
     }
 
-    if (newPassword.length < 6) {
-      return res.status(400).json({ message: 'New password must be at least 6 characters long' });
+    if (newPassword.length < 10 || newPassword.length > 200 || newPassword === currentPassword) {
+      return res.status(400).json({ message: 'Yeni şifre 10–200 karakter olmalı ve mevcut şifreden farklı olmalıdır.' });
     }
 
     // Get the user from the database
     const user = await prisma.user.findUnique({
       where: {
-        email: session.user.email,
+        id: auth.user.id,
       },
     });
 
@@ -38,14 +38,18 @@ export default async function handler(req, res) {
     // Verify current password
     const isPasswordValid = await bcrypt.compare(currentPassword, user.password);
     if (!isPasswordValid) {
-      return res.status(400).json({ message: 'Current password is incorrect' });
+      return res.status(400).json({ message: 'Mevcut şifre hatalı' });
+    }
+
+    if (await bcrypt.compare(newPassword, user.password)) {
+      return res.status(400).json({ message: 'Yeni şifre mevcut şifreden farklı olmalıdır.' });
     }
 
     // Hash and update the new password
     const hashedPassword = await bcrypt.hash(newPassword, 12);
     await prisma.user.update({
       where: {
-        id: user.id,
+        id: user.id, password: user.password, isActive: true,
       },
       data: {
         password: hashedPassword,

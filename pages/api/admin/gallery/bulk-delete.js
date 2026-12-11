@@ -1,5 +1,5 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "../../auth/[...nextauth]";
+import { integer, requireAdmin, sameOrigin } from '../../../../lib/apiAuth';
+import { deleteImage } from '../../../../lib/blob';
 import prisma from "../../../../lib/db";
 
 export default async function handler(req, res) {
@@ -10,12 +10,10 @@ export default async function handler(req, res) {
 
   try {
     // Check authentication
-    const session = await getServerSession(req, res, authOptions);
-    if (!session || !session.user.isActive) {
-      return res.status(401).json({ message: 'Yetkisiz erişim' });
-    }
+    if (!sameOrigin(req)) return res.status(403).json({ message: 'Geçersiz kaynak' });
+    if (!await requireAdmin(req, res)) return;
 
-    const { ids } = req.body;
+    const { ids } = req.body || {};
 
     // Validate the input
     if (!ids || !Array.isArray(ids) || ids.length === 0) {
@@ -23,20 +21,22 @@ export default async function handler(req, res) {
     }
 
     // Convert string IDs to numbers if needed
-    const numericIds = ids.map(id => typeof id === 'string' ? parseInt(id, 10) : id);
-
-    // Delete multiple gallery items
-    const result = await prisma.gallery.deleteMany({
-      where: {
-        id: {
-          in: numericIds,
-        },
-      },
+    const numericIds = ids.map(integer);
+    if (numericIds.some(id => !(id > 0))) return res.status(400).json({ message: 'Geçersiz resim kimliği' });
+    const images = await prisma.gallery.findMany({
+      where: { id: { in: numericIds } }, select: { id: true, blobUrl: true }
     });
+    // Keep each row until its blob has been removed, so failed deletions can be retried.
+    let deletedCount = 0;
+    for (const image of images) {
+      if (image.blobUrl) await deleteImage(image.blobUrl);
+      const result = await prisma.gallery.deleteMany({ where: { id: image.id } });
+      deletedCount += result.count;
+    }
 
     return res.status(200).json({ 
-      message: `${result.count} resim başarıyla silindi`, 
-      deletedCount: result.count 
+      message: `${deletedCount} resim başarıyla silindi`,
+      deletedCount
     });
   } catch (error) {
     console.error('Bulk delete error:', error);

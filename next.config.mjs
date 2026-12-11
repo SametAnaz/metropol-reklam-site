@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  swcMinify: true,
+  poweredByHeader: false,
   
   // Vercel Analytics and Speed Insights are automatically enabled when deployed to Vercel
   // We don't need any explicit configuration here
@@ -35,11 +35,16 @@ const nextConfig = {
             value: 'nosniff',
           },
           {
-            key: 'X-XSS-Protection',
-            value: '1; mode=block',
+            key: 'Strict-Transport-Security',
+            value: 'max-age=63072000; includeSubDomains',
           },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
+      ...['/api/admin/:path*', '/api/auth/:path*'].map(source => ({
+        source, headers: [{ key: 'Cache-Control', value: 'no-store' }]
+      })),
     ];
   },
 };

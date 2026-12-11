@@ -1,23 +1,21 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "../auth/[...nextauth]";
+import { requireAdmin, sameOrigin } from '../../../lib/apiAuth';
 import prisma from "../../../lib/db";
 
 export default async function handler(req, res) {
-  // GET endpoint to check database and log status
-  if (req.method !== 'GET') {
+  // Diagnostic endpoint to check database and log status
+  if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
   try {
     // Check authentication
-    const session = await getServerSession(req, res, authOptions);
-    if (!session || !session.user.isActive) {
-      return res.status(401).json({ message: 'Unauthorized' });
-    }
+    if (!sameOrigin(req)) return res.status(403).json({ message: 'Geçersiz kaynak' });
+    const auth = await requireAdmin(req, res);
+    if (!auth) return;
 
     const results = {
       connection: false,
-      tables: [],
+      tableCount: 0,
       activityTable: false,
       userCount: 0,
       logCount: 0,
@@ -31,10 +29,10 @@ export default async function handler(req, res) {
 
       // List all tables
       const tables = await prisma.$queryRaw`SHOW TABLES`;
-      results.tables = tables.map(t => Object.values(t)[0]);
+      results.tableCount = tables.length;
       
       // Check activity_logs table
-      results.activityTable = results.tables.includes('activity_logs');
+      results.activityTable = tables.some(table => Object.values(table).includes('activity_logs'));
       
       // Count users
       results.userCount = await prisma.user.count();
@@ -46,7 +44,7 @@ export default async function handler(req, res) {
         // Create a test log entry
         const testLog = await prisma.activityLog.create({
           data: {
-            userId: parseInt(session.user.id),
+            userId: auth.user.id,
             action: 'system_check',
             details: 'Database system check performed',
             ipAddress: req.headers['x-forwarded-for'] || req.socket.remoteAddress || null,
@@ -60,17 +58,13 @@ export default async function handler(req, res) {
       }
     } catch (dbError) {
       console.error("Database diagnostic error:", dbError);
-      return res.status(200).json({
-        ...results,
-        error: dbError.message,
-        stack: dbError.stack
-      });
+      return res.status(200).json(results);
     }
     
     return res.status(200).json(results);
     
   } catch (error) {
     console.error("API error:", error);
-    return res.status(500).json({ message: 'Server error', error: error.message });
+    return res.status(500).json({ message: 'Server error' });
   }
 }

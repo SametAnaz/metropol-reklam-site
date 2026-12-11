@@ -1,5 +1,5 @@
 import prisma from "../../lib/db";
-import { getCategoryNameById } from "../../lib/categories";
+import { ALL_CATEGORIES } from "../../lib/categories";
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -8,9 +8,17 @@ export default async function handler(req, res) {
 
   try {
     const { page = 1, limit = 8, category } = req.query;
-    const pageNumber = parseInt(page);
-    const limitNumber = parseInt(limit);
+    if (![page, limit].every(value => (typeof value === 'number' || typeof value === 'string') &&
+        /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)))) {
+      return res.status(400).json({ message: 'Geçersiz sayfalama' });
+    }
+    const pageNumber = Math.max(1, Number(page));
+    const limitNumber = Math.min(50, Math.max(1, Number(limit)));
     const skip = (pageNumber - 1) * limitNumber;
+    if (!Number.isInteger(skip) || skip > 2147483647 ||
+        (category !== undefined && !ALL_CATEGORIES.some(item => item.id === category))) {
+      return res.status(400).json({ message: 'Geçersiz sayfalama veya kategori' });
+    }
 
     const where = {
       isActive: true,

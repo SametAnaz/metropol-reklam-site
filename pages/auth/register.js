@@ -33,8 +33,8 @@ export default function Register() {
       return;
     }
 
-    if (password.length < 6) {
-      setError('Şifre en az 6 karakter olmalıdır');
+    if (password.length < 10 || password.length > 200) {
+      setError('Şifre 10–200 karakter olmalıdır');
       setLoading(false);
       return;
     }
@@ -60,7 +60,7 @@ export default function Register() {
       setLoading(false);
       
       // Show success message with toast or alert
-      alert('Kayıt işlemi başarılı! Hesabınızın aktifleştirilmesi için yönetici onayı beklenecektir.');
+      alert(data.message);
       
       // Redirect to admin login page
       router.push('/admin/login');
@@ -130,7 +130,7 @@ export default function Register() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-[#FF5714] focus:ring-1 focus:ring-[#FF5714] outline-none transition-colors pr-10"
-                  placeholder="Şifrenizi girin"
+                  placeholder="Şifre (10–200 karakter)"
                   required
                 />
                 <button

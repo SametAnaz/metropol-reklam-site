@@ -2,6 +2,7 @@ import NextAuth from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import prisma from '../../../lib/db';
+import { integer, rateLimit, sameOrigin } from '../../../lib/apiAuth';
 import bcrypt from 'bcryptjs';
 
 export const authOptions = {
@@ -14,32 +15,25 @@ export const authOptions = {
         email: { label: "Email", type: "text" },
         password: { label: "Password", type: "password" }
       },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          throw new Error('Email and password are required');
+      async authorize(credentials, req) {
+        if (req && !rateLimit(req, 'login', { limit: 10, windowMs: 15 * 60000 })) {
+          throw new Error('Çok fazla giriş denemesi. Daha sonra tekrar deneyin.');
         }
-
-        const user = await prisma.user.findUnique({
-          where: {
-            email: credentials.email
-          }
-        });
-
-        if (!user) {
-          throw new Error('No user found with this email');
+        const { email, password } = credentials || {};
+        if (typeof email !== 'string' || !email.trim() || email.length > 254 ||
+            typeof password !== 'string' || !password || password.length > 200) return null;
+        let user;
+        let valid;
+        try {
+          user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+          const dummy = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+          valid = await bcrypt.compare(password, user?.password || dummy);
+        } catch (error) {
+          console.error('Login verification failed:', error);
+          return null;
         }
-
-        const isPasswordValid = await bcrypt.compare(credentials.password, user.password);
-
-        if (!isPasswordValid) {
-          throw new Error('Invalid password');
-        }
-
-        // If user is not active, prevent login
-        if (!user.isActive) {
-          throw new Error('Your account is not active. Please contact the administrator.');
-        }
-        
+        if (!user || !valid) return null;
+        if (!user.isActive) throw new Error('Hesabınız henüz aktif değil.');
         return {
           id: user.id.toString(),
           email: user.email,
@@ -52,15 +46,28 @@ export const authOptions = {
   ],
   session: {
     strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: 7 * 24 * 60 * 60,
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id;
         token.isActive = user.isActive;
-        // isActive kullanıcıları admin olarak işaretleyin
-        token.isAdmin = user.isActive;
+        token.checkedAt = Date.now();
+      } else if (!token.checkedAt || Date.now() - token.checkedAt >= 300000) {
+        const id = integer(token.id);
+        const account = id > 0 && await prisma.user.findUnique({
+          where: { id }, select: { isActive: true }
+        });
+        token.isActive = account?.isActive === true;
+        token.checkedAt = Date.now();
+      }
+      token.isAdmin = token.isActive === true;
+      if (trigger === 'update') {
+        const profile = await prisma.user.findUnique({
+          where: { id: integer(token.id) }, select: { email: true, name: true }
+        });
+        if (profile) Object.assign(token, profile);
       }
       return token;
     },
@@ -75,15 +82,9 @@ export const authOptions = {
     async redirect({ url, baseUrl }) {
       // URL kontrolü yaparak güvenli bir şekilde döndür
       try {
-        // Tam URL mi yoksa göreceli yol mu kontrol et
-        if (url.startsWith('http://') || url.startsWith('https://')) {
-          const urlObj = new URL(url);
-          return url;
-        } else if (url.startsWith('/')) {
-          // Göreceli yol ise baseUrl ile birleştir
-          return `${baseUrl}${url}`;
-        }
-        return baseUrl;
+        const target = new URL(url, baseUrl);
+        const base = new URL(baseUrl);
+        return target.origin === base.origin && target.protocol === base.protocol ? target.href : baseUrl;
       } catch (e) {
         console.error("Redirect error:", e);
         return baseUrl;
@@ -132,4 +133,13 @@ export const authOptions = {
   secret: process.env.NEXTAUTH_SECRET,
 }
 
-export default NextAuth(authOptions);
+export default function handler(req, res) {
+  if (req.method === 'POST' && !sameOrigin(req)) {
+    return res.status(403).json({ message: 'Geçersiz kaynak' });
+  }
+  // NextAuth forwards headers but omits the socket from the credentials request.
+  if (!req.headers['x-forwarded-for'] && req.socket.remoteAddress) {
+    req.headers['x-forwarded-for'] = req.socket.remoteAddress;
+  }
+  return NextAuth(req, res, authOptions);
+}

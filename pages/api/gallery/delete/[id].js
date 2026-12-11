@@ -1,3 +1,4 @@
+import { integer, requireAdmin, sameOrigin } from '../../../../lib/apiAuth';
 import prisma from '../../../../lib/db';
 import { deleteImage } from '../../../../lib/blob';
 
@@ -6,16 +7,18 @@ export default async function handler(req, res) {
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
+  if (!sameOrigin(req)) return res.status(403).json({ message: 'Geçersiz kaynak' });
+  if (!await requireAdmin(req, res)) return;
   try {
-    const { id } = req.query;
+    const id = integer(req.query.id);
     
-    if (!id || isNaN(parseInt(id))) {
+    if (!(id > 0)) {
       return res.status(400).json({ message: 'Invalid image ID' });
     }
     
     // Veritabanından resim bilgisini al
     const image = await prisma.gallery.findUnique({
-      where: { id: parseInt(id) },
+      where: { id },
     });
 
     if (!image) {
@@ -29,7 +32,7 @@ export default async function handler(req, res) {
 
     // Veritabanından kaydı sil
     await prisma.gallery.delete({
-      where: { id: parseInt(id) },
+      where: { id },
     });
 
     return res.status(200).json({ 
@@ -39,8 +42,7 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error('Delete error:', error);
     return res.status(500).json({ 
-      message: 'Error deleting image', 
-      error: error.message 
+      message: 'Error deleting image'
     });
   }
 }

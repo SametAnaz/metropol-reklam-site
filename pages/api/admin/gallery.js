@@ -1,22 +1,31 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "../auth/[...nextauth]";
+import { integer, requireAdmin, sameOrigin } from '../../../lib/apiAuth';
 import prisma from "../../../lib/db";
-import { getCategoryNameById } from "../../../lib/categories";
+
+function validBlobUrl(value) {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && /^[a-z0-9-]+\.public\.blob\.vercel-storage\.com$/i.test(url.hostname)
+      && !url.username && !url.password && !url.port;
+  } catch {
+    return false;
+  }
+}
 
 export default async function handler(req, res) {
-  const session = await getServerSession(req, res, authOptions);
-
-  if (!session || !session.user.isActive) {
-    return res.status(401).json({ message: 'Yetkisiz erişim' });
-  }
+  if (!await requireAdmin(req, res)) return;
+  if (req.method !== 'GET' && !sameOrigin(req)) return res.status(403).json({ message: 'Geçersiz kaynak' });
 
   switch (req.method) {
     case 'GET':
       try {
         // Parse pagination parameters
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 12;
-        const category = req.query.category || '';
+        const page = integer(req.query.page ?? 1);
+        const limit = integer(req.query.limit ?? 12);
+        const category = req.query.category ?? '';
+        if (!(page > 0 && limit > 0 && limit <= 100) || (page - 1) * limit > 2147483647 || typeof category !== 'string') {
+          return res.status(400).json({ message: 'Geçersiz sorgu' });
+        }
         
         // Calculate skip value
         const skip = (page - 1) * limit;
@@ -57,7 +66,12 @@ export default async function handler(req, res) {
 
     case 'POST':
       try {
-        const { title, description, imagePath, blobUrl, category, isActive, order } = req.body;
+        const { title, description, imagePath, blobUrl, category, isActive, order } = req.body || {};
+        if (!validBlobUrl(blobUrl) || typeof title !== 'string' || typeof imagePath !== 'string' ||
+            (description != null && typeof description !== 'string') || (category != null && typeof category !== 'string') ||
+            (isActive !== undefined && typeof isActive !== 'boolean') || !Number.isInteger(integer(order ?? 0))) {
+          return res.status(400).json({ message: 'Geçersiz resim bilgileri' });
+        }
         const newImage = await prisma.gallery.create({
           data: { 
             title, 
@@ -66,7 +80,7 @@ export default async function handler(req, res) {
             blobUrl,
             category, 
             isActive: isActive === undefined ? true : isActive,
-            order: parseInt(order) || 0 
+            order: integer(order ?? 0)
           }
         });
         return res.status(201).json(newImage);
@@ -77,14 +91,19 @@ export default async function handler(req, res) {
 
     case 'PUT':
       try {
-        const { id, title, description, category, order, isActive } = req.body;
+        const { id, title, description, category, order, isActive } = req.body || {};
+        if (!(integer(id) > 0) || (title !== undefined && typeof title !== 'string') ||
+            (description != null && typeof description !== 'string') || (category != null && typeof category !== 'string') ||
+            (isActive !== undefined && typeof isActive !== 'boolean') || (order !== undefined && !Number.isInteger(integer(order)))) {
+          return res.status(400).json({ message: 'Geçersiz resim bilgileri' });
+        }
         const updatedImage = await prisma.gallery.update({
-          where: { id: parseInt(id) },
+          where: { id: integer(id) },
           data: { 
             title, 
             description, 
             category, 
-            order: parseInt(order), 
+            order: order === undefined ? undefined : integer(order),
             isActive 
           }
         });
@@ -97,8 +116,9 @@ export default async function handler(req, res) {
     case 'DELETE':
       try {
         const { id } = req.query;
+        if (!(integer(id) > 0)) return res.status(400).json({ message: 'Geçersiz resim kimliği' });
         await prisma.gallery.delete({
-          where: { id: parseInt(id) }
+          where: { id: integer(id) }
         });
         return res.status(200).json({ message: 'Resim silindi' });
       } catch (error) {

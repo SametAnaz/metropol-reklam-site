@@ -22,11 +22,6 @@ export default function AdminLogin() {
     setError('');
     setLoading(true);
 
-    if (password.length < 6) {
-      setError('Şifre en az 6 karakter olmalıdır');
-      setLoading(false);
-      return;
-    }
 
     try {
       console.log('Admin login attempt for:', email);
@@ -43,7 +38,7 @@ export default function AdminLogin() {
       console.log('SignIn result:', result);
 
       if (result?.error) {
-        if (result.error === 'CredentialsSignin' || result.error === 'No user found with this email' || result.error === 'Invalid password') {
+        if (result.error === 'CredentialsSignin') {
           setError('Email veya şifre hatalı');
         } else {
           setError(result.error || 'Giriş başarısız');
@@ -54,9 +49,6 @@ export default function AdminLogin() {
 
       // Session kontrolü yap
       const sessionResult = await getSession();
-      console.log('Session:', sessionResult);
-      console.log('Session user:', sessionResult?.user);
-      console.log('Session user email:', sessionResult?.user?.email);
       
       if (sessionResult?.user?.isActive) {
         console.log('Active user login successful');
@@ -123,8 +115,8 @@ export default function AdminLogin() {
       return;
     }
 
-    if (password.length < 6) {
-      setError('Şifre en az 6 karakter olmalıdır');
+    if (password.length < 10 || password.length > 200) {
+      setError('Şifre 10–200 karakter olmalıdır');
       setLoading(false);
       return;
     }
@@ -144,7 +136,7 @@ export default function AdminLogin() {
       }
 
       // Registration successful
-      toast.success('Kayıt işlemi başarılı! Hesabınızın aktifleştirilmesi için yönetici onayı beklenecektir.');
+      toast.success(data.message);
       setIsLoginMode(true);
       setEmail('');
       setPassword('');
@@ -251,7 +243,7 @@ export default function AdminLogin() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-primary focus:border-primary focus:z-10 sm:text-sm pr-10"
-                    placeholder="Şifre"
+                    placeholder={isLoginMode ? "Şifre" : "Şifre (10–200 karakter)"}
                   />
                   <button
                     type="button"

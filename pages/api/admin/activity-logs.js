@@ -1,5 +1,4 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "../auth/[...nextauth]";
+import { integer, requireAdmin, sameOrigin } from '../../../lib/apiAuth';
 import prisma from "../../../lib/db";
 
 // Yardımcı fonksiyon - User Agent'dan basit işletim sistemi bilgisini çıkarır
@@ -22,19 +21,21 @@ function extractSimpleDeviceInfo(userAgent) {
 }
 
 export default async function handler(req, res) {
-  // Check authentication
-  const session = await getServerSession(req, res, authOptions);
-  if (!session || !session.user.isActive) {
-    return res.status(401).json({ message: 'Yetkisiz erişim' });
-  }
+  const auth = await requireAdmin(req, res);
+  if (!auth) return;
+  if (req.method !== 'GET' && !sameOrigin(req)) return res.status(403).json({ message: 'Geçersiz kaynak' });
 
   // GET request to fetch logs
   if (req.method === 'GET') {
     try {
       const { userId, page = 1, limit = 10 } = req.query;
-      const pageNumber = parseInt(page);
-      const pageSize = parseInt(limit);
-      
+      const pageNumber = integer(page);
+      const pageSize = integer(limit);
+      if (!(pageNumber > 0 && pageSize > 0 && pageSize <= 100) ||
+          (pageNumber - 1) * pageSize > 2147483647 ||
+          (userId !== undefined && userId !== 'all' && !(integer(userId) > 0))) {
+        return res.status(400).json({ message: 'Geçersiz sayfalama veya kullanıcı kimliği' });
+      }
       try {
         console.log(`Aktivite günlükleri alınıyor: Sayfa ${pageNumber}, Limit ${pageSize}`);
         
@@ -60,8 +61,8 @@ export default async function handler(req, res) {
             
             // Construct the where condition
             const whereCondition = {};
-            if (userId && userId !== 'all' && parseInt(userId)) {
-              whereCondition.userId = parseInt(userId);
+            if (userId && userId !== 'all' && integer(userId)) {
+              whereCondition.userId = integer(userId);
             }
             
             // Get total count of logs for pagination
@@ -147,7 +148,7 @@ export default async function handler(req, res) {
               userName: 'Demo Kullanıcı (Hata durumu)',
               userEmail: 'demo@ornek.com',
               action: 'system_error', 
-              description: 'Veritabanı hatası: ' + dbQueryError.message, 
+              description: 'Veritabanı hatası',
               timestamp: new Date().toISOString(),
               ipAddress: 'Sistem',
               deviceInfo: 'Sistem'
@@ -167,7 +168,7 @@ export default async function handler(req, res) {
         });
       } catch (queryError) {
         console.error("Sorgu hatası:", queryError);
-        return res.status(500).json({ message: 'Veri sorgulama hatası', error: queryError.message });
+        return res.status(500).json({ message: 'Veri sorgulama hatası' });
       }
     } catch (error) {
       console.error('Error fetching activity logs:', error);
@@ -183,7 +184,7 @@ export default async function handler(req, res) {
           userName: 'Sistem',
           userEmail: 'sistem@hata.com',
           action: 'error', 
-          description: 'Veritabanından aktivite günlükleri alınırken hata oluştu: ' + error.message, 
+          description: 'Veritabanından aktivite günlükleri alınırken hata oluştu',
           timestamp: new Date().toISOString(),
           ipAddress: 'Sistem',
           deviceInfo: 'Sistem'
@@ -205,9 +206,9 @@ export default async function handler(req, res) {
   // POST request to create a new log
   else if (req.method === 'POST') {
     try {
-      const { action, details } = req.body;
+      const { action, details } = req.body || {};
       
-      if (!action) {
+      if (typeof action !== 'string' || !action.trim() || action.length > 191 || (details != null && typeof details !== 'string')) {
         return res.status(400).json({ message: 'İşlem bilgisi gerekli' });
       }
 
@@ -219,25 +220,7 @@ export default async function handler(req, res) {
         // Veritabanı bağlantısını kontrol et
         await prisma.$queryRaw`SELECT 1`;
         
-        // Kullanıcı ID'sini integer'a dönüştür ve geçerli olduğundan emin ol
-        let userId = null;
-        try {
-          userId = parseInt(session.user.id);
-          if (isNaN(userId) || userId <= 0) {
-            throw new Error('Geçersiz kullanıcı ID: ' + session.user.id);
-          }
-        } catch (parseError) {
-          console.error('User ID parsing error:', parseError);
-          return res.status(400).json({ message: 'Geçersiz kullanıcı kimliği', error: parseError.message });
-        }
-        
-        console.log('Aktivite logu oluşturuluyor:', {
-          userId,
-          action,
-          details,
-          ipAddress,
-          userAgent
-        });
+        const userId = auth.user.id;
 
         // Create a new activity log
         const activityLog = await prisma.activityLog.create({
@@ -257,8 +240,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ 
           id: -1, 
           success: false, 
-          message: 'Aktivite günlüğü kaydedilemedi ancak ana işlem devam etti',
-          error: dbError.message
+          message: 'Aktivite günlüğü kaydedilemedi ancak ana işlem devam etti'
         });
       }
     } catch (error) {
@@ -277,15 +259,16 @@ export default async function handler(req, res) {
     try {
       const { id } = req.query;
       
-      if (id) {
+      if (id !== undefined) {
+        if (!(integer(id) > 0)) return res.status(400).json({ message: 'Geçersiz günlük kimliği' });
         // Delete a specific log
         await prisma.activityLog.delete({
-          where: { id: parseInt(id) }
+          where: { id: integer(id) }
         });
       } else {
         // Delete all logs (with confirmation)
-        const { confirmed } = req.body;
-        if (!confirmed) {
+        const { confirmed } = req.body || {};
+        if (confirmed !== true) {
           return res.status(400).json({ message: 'Tüm günlükleri silmek için onay gerekiyor' });
         }
         

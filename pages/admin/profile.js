@@ -33,12 +33,16 @@ export default function AdminProfile({ user: serverUser }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   
+  const [savedEmail, setSavedEmail] = useState(serverUser?.email || '');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [formData, setFormData] = useState({
     name: serverUser?.name || '',
     email: serverUser?.email || '',
     title: serverUser?.title || '',
     bio: serverUser?.bio || '',
   });
+
+  const emailChanged = formData.email.trim().toLowerCase() !== savedEmail.trim().toLowerCase();
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -65,11 +69,11 @@ export default function AdminProfile({ user: serverUser }) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, ...(emailChanged && { currentPassword }) }),
       });
       
       if (!response.ok) {
-        throw new Error('Profil güncellenemedi.');
+        throw new Error((await response.json()).message || 'Profil güncellenemedi.');
       }
       
       // Log the activity
@@ -85,6 +89,8 @@ export default function AdminProfile({ user: serverUser }) {
       });
       
       const result = await response.json();
+      setSavedEmail(result.user.email);
+      setCurrentPassword('');
       
       // Update the session with new user data
       await updateSession({
@@ -186,6 +192,17 @@ export default function AdminProfile({ user: serverUser }) {
                               />
                             </div>
                           </div>
+
+                          {emailChanged && (
+                            <div className="sm:col-span-3">
+                              <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700">
+                                E-postayı değiştirmek için mevcut şifreniz
+                              </label>
+                              <input id="currentPassword" type="password" autoComplete="current-password" required
+                                value={currentPassword} onChange={e => setCurrentPassword(e.target.value)}
+                                className="mt-1 block w-full sm:text-sm border-gray-300 rounded-md" />
+                            </div>
+                          )}
 
                           <div className="sm:col-span-3">
                             <label htmlFor="title" className="block text-sm font-medium text-gray-700">

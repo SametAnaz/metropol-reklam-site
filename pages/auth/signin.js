@@ -19,20 +19,14 @@ export default function SignIn() {
     setLoading(true);
 
     try {
-      const result = await signIn('credentials', {
+      const result = await signIn('admin-credentials', {
         email,
         password,
         redirect: false,
       });
 
       if (result?.error) {
-        if (result.error === 'No user found with this email') {
-          setError('Bu email ile kayıtlı kullanıcı bulunamadı');
-        } else if (result.error === 'Invalid password') {
-          setError('Hatalı şifre');
-        } else {
-          setError(result.error);
-        }
+        setError(result.error === 'CredentialsSignin' ? 'E-posta veya şifre hatalı' : result.error);
       } else {
         // Get session to check user active status
         const session = await fetch('/api/auth/session').then(res => res.json());

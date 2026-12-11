@@ -108,7 +108,6 @@ export default function GalleryManagement() {
         // İki adımda yükleme:
         
         // 1. Önce doğrudan Vercel Blob'a yükleyelim
-        const filename = `gallery/${Date.now()}-${selectedFile.name.replace(/\s+/g, '-')}`;
         
         // Upload progress için config
         const config = {
@@ -119,10 +118,8 @@ export default function GalleryManagement() {
         };
         
         // Doğrudan Blob API'sine yükleme
-        const formBlob = new FormData();
-        formBlob.append('file', selectedFile);
         
-        const blobResponse = await axios.post(`/api/blob/upload?filename=${encodeURIComponent(filename)}`, selectedFile, {
+        const blobResponse = await axios.post('/api/blob/upload', selectedFile, {
           headers: {
             'Content-Type': selectedFile.type,
           },
@@ -136,7 +133,7 @@ export default function GalleryManagement() {
         const galleryData = {
           title: formData.title,
           description: formData.description || '',
-          imagePath: filename,
+          imagePath: blobData.pathname,
           blobUrl: blobData.url,
           category: formData.category || '',
           isActive: formData.isActive,
@@ -392,7 +389,7 @@ export default function GalleryManagement() {
                 </label>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                   onChange={handleFileChange}
                   className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                   required={!editingImage}

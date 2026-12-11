@@ -6,7 +6,7 @@ export default function Document() {
       <Head>
         <link rel="icon" href="/metropol_circle_logo.png" />
         <link rel="apple-touch-icon" href="/metropol_circle_logo.png" />
-        <meta name="theme-color" content="#FF5714" />
+        <meta name="theme-color" content="#0e0e0f" />
         
         {/* JSON-LD for Google Search */}
         <script

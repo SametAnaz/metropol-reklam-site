@@ -28,12 +28,17 @@ export default function MainLayout({ children, title, description }) {
         <meta name="google" content="notranslate" />
         <link rel="canonical" href={`https://metropolreklam.net${router.asPath}`} />
       </Head>
-      <div className="flex flex-col min-h-screen bg-white">
+      <div className="public-site flex min-h-screen flex-col bg-paper font-body text-text">
+        <a className="skip-link" href="#main-content">İçeriğe geç</a>
         <Navbar />
-        <main className="flex-grow">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-grow">{children}</main>
         <Footer />
-        {!is404Page && <WhatsAppButton />}
-        {!is404Page && <ScrollToTopButton />}
+        {!is404Page && (
+          <div className="floating-actions">
+            <ScrollToTopButton />
+            <WhatsAppButton />
+          </div>
+        )}
       </div>
     </>
   );

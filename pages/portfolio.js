@@ -164,7 +164,7 @@ export default function PortfolioPage() {
           content: 'kuşadası tabela projeleri, kuşadası reklam portfolyo, metropol reklam referanslar, dijital baskı örnekleri kuşadası, tamamlanmış tabela işleri kuşadası'
         }]}
       />
-      <PageHeader
+      <PageHeader image="/gallery/kurumsal4.jpeg"
         title="Portfolyo"
         description="Yılların tecrübesiyle tamamladığımız projeleri inceleyin"
       />

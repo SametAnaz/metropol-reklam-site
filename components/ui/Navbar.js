@@ -11,6 +11,13 @@ export default function Navbar() {
   const router = useRouter();
   const { data: session } = useSession();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
   const toggle = useRef(null);
   const account = useRef(null);
 
@@ -51,7 +58,7 @@ export default function Navbar() {
 
   const Icon = open ? XMarkIcon : Bars3Icon;
   return (
-    <header className="sticky top-0 z-50 border-b border-line-dark bg-ink text-paper">
+    <header data-scrolled={scrolled} className="site-bar sticky top-0 z-50 border-b border-transparent bg-ink text-paper">
       <div className="work-container flex h-16 items-center justify-between gap-4">
         <Link href="/" aria-label="Metropol Reklam ana sayfa" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2">
           <Image src="/metropol_logo2_500x500.png" alt="Metropol Reklam Logo" width={1000} height={200} priority className="h-10 w-auto" />

@@ -62,7 +62,7 @@ export default function ContactForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div>
-        <label htmlFor="name" className="block text-base font-semibold mb-1">
+        <label htmlFor="name" className="block text-sm font-semibold mb-1">
           İsim
         </label>
         <input
@@ -80,7 +80,7 @@ export default function ContactForm() {
       </div>
 
       <div>
-        <label htmlFor="email" className="block text-base font-semibold mb-1">
+        <label htmlFor="email" className="block text-sm font-semibold mb-1">
           E-Posta
         </label>
         <input
@@ -104,7 +104,7 @@ export default function ContactForm() {
       </div>
 
       <div>
-        <label htmlFor="message" className="block text-base font-semibold mb-1">
+        <label htmlFor="message" className="block text-sm font-semibold mb-1">
           Mesaj
         </label>
         <textarea

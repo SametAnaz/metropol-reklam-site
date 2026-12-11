@@ -42,7 +42,7 @@ export default function About() {
         }]}
       />
 
-      <PageHeader
+      <PageHeader image="/gallery/isikli-kutu-harf1.jpeg"
         title="Hakkımızda"
         description="Profesyonel ve yaratıcı çözümlerle markanızı öne çıkarıyoruz"
       />
@@ -54,7 +54,7 @@ export default function About() {
           <p className="mt-4 text-muted">Profesyonel ekibimiz, her projeye özel yaklaşımla müşterilerimizin ihtiyaçlarını anlar ve en uygun çözümleri sunar. Kaliteli malzemeler ve son teknoloji ekipmanlarımızla her işi titizlikle gerçekleştiririz.</p>
           <p className="mt-4 text-muted">Amacımız, müşterilerimizin beklentilerinin ötesine geçerek uzun vadeli iş birlikleri kurmak ve markaların başarı hikayelerinin bir parçası olmaktır.</p>
         </div>
-        <PhotoTile src="/gallery/isikli-kutu-harf3.jpeg" title="Işıklı Kutu Harf Tabela" sizes="(min-width: 1200px) 544px, (min-width: 768px) 47vw, 94vw" />
+        <PhotoTile feature src="/gallery/isikli-kutu-harf3.jpeg" title="Işıklı Kutu Harf Tabela" sizes="(min-width: 1200px) 544px, (min-width: 768px) 47vw, 94vw" />
       </section>
       <div className="work-container grid gap-4 md:grid-cols-2">
         <section className="border border-line bg-paper-raised p-6 md:p-8">

@@ -1,3 +1,4 @@
+import CtaBand from '../components/ui/CtaBand';
 import Contact from '../components/home/Contact';
 import { NextSeo } from 'next-seo';
 import MainLayout from "@/components/layouts/MainLayout";
@@ -20,11 +21,13 @@ export default function ContactPage() {
           content: 'kuşadası tabelacı iletişim, kuşadası reklam telefon, metropol reklam adres, kuşadası tabela firması ulaşım, reklam ajansı kuşadası iletişim'
         }]}
       />
-      <PageHeader
+      <PageHeader image="/gallery/isikli-krom2.jpeg"
         title="İletişim"
         description="Profesyonel reklam çözümleri için bize ulaşın"
       />
       <Contact innerPage />
+      <CtaBand title="Projeniz İçin Teklif Alın" description="Markanızı öne çıkarmak ve görünürlüğünüzü artırmak için profesyonel çözümlerimizden faydalanın."
+        href="#contact" action="Teklif Al" />
     </MainLayout>
   );
 }

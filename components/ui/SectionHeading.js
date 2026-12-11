@@ -1,9 +1,14 @@
+import Reveal from './Reveal';
+
 export default function SectionHeading({ label, title, description, dark, as: Heading = 'h2' }) {
   return (
-    <header className="mb-8">
-      <p className={`eyebrow ${dark ? 'text-primary' : 'text-muted'}`}>{label}</p>
-      <Heading className={`display-heading mt-3 border-b border-primary pb-4 ${dark ? 'lit-heading' : ''}`}>{title}</Heading>
-      {description && <p className={`mt-4 max-w-2xl text-lg ${dark ? 'text-paper' : 'text-muted'}`}>{description}</p>}
-    </header>
+    <Reveal className="section-heading">
+      <header>
+        <p className={dark ? 'eyebrow tube-label text-primary' : 'eyebrow tube-label label-on-paper'}>{label}</p>
+        <Heading className={dark ? 'display-heading lit-heading' : 'display-heading'}>{title}</Heading>
+        <span className="tube-rule" aria-hidden="true" />
+        {description && <p className={dark ? 'heading-intro text-paper' : 'heading-intro text-muted'}>{description}</p>}
+      </header>
+    </Reveal>
   );
 }

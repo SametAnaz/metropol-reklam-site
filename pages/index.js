@@ -1,5 +1,6 @@
 import { NextSeo } from 'next-seo';
 import MainLayout from '../components/layouts/MainLayout';
+import FactsStrip from '../components/home/FactsStrip';
 import Hero from '../components/home/Hero';
 import Products from '../components/home/Products';
 import SelectedWorks from '../components/home/SelectedWorks';
@@ -35,6 +36,7 @@ export default function Home() {
         }]}
       />
       <Hero />
+      <FactsStrip />
       <Products />
       <SelectedWorks />
       <About />

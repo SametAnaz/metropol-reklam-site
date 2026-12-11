@@ -29,12 +29,12 @@ export default function ProductsPage() {
           content: 'kuşadası tabela ürünleri, kuşadası reklam malzemeleri, ışıklı tabela kuşadası, totem tabela kuşadası, dijital baskı ürünleri kuşadası, metropol reklam ürünler'
         }]}
       />
-      <PageHeader
+      <PageHeader image="/gallery/isikli-kutu-harf3.jpeg"
         title="Ürünlerimiz"
         description="Reklam ve tabela ihtiyaçlarınız için kaliteli ve profesyonel ürün yelpazemiz"
       />
       <nav aria-label="Ürün kategorileri" className="sticky top-16 z-20 border-y border-line bg-paper">
-        <div className="work-container flex gap-2 overflow-x-auto py-2">
+        <div className="work-container filter-row flex gap-2 overflow-x-auto py-2">
           {catalogue.map(category => <a key={category.id} href={'#' + category.id} className="filter-chip">{category.title}</a>)}
         </div>
       </nav>
@@ -63,7 +63,7 @@ export default function ProductsPage() {
         <section className="section-space">
           <SectionHeading label="Özel Üretim" title="Özel Üretim Çözümler" description="Katalogda yer almayan, size özel tasarım ve üretim gerektiren projeleriniz için uzman ekibimizle çözüm sunuyoruz." />
           <div className="grid items-center gap-8 md:grid-cols-2">
-            <PhotoTile src="/gallery/ataturk-kosesi8.jpeg" title="Özel Üretim Çözümler" sizes="(min-width: 1200px) 552px, (min-width: 768px) 47vw, 94vw" />
+            <PhotoTile feature src="/gallery/ataturk-kosesi8.jpeg" title="Özel Üretim Çözümler" sizes="(min-width: 1200px) 552px, (min-width: 768px) 47vw, 94vw" />
             <dl className="divide-y divide-line">
               <div className="py-4"><dt className="tile-title">Ücretsiz Keşif ve Danışmanlık</dt><dd>Projeleriniz için yerinde inceleme ve profesyonel tavsiyeler</dd></div>
               <div className="py-4"><dt className="tile-title">Özel Tasarım</dt><dd>Kurumsal kimliğinize uygun yaratıcı ve özgün tasarımlar</dd></div>

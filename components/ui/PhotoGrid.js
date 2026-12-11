@@ -102,7 +102,7 @@ export default function PhotoGrid({ items, portfolio = false }) {
           <Reveal key={item.id || item.src} index={index}>
             <a href={item.src} aria-haspopup="dialog" onClick={event => open(event, index)} className="photo-link block">
               <figure className="relative">
-                <div className={`photo-tile relative overflow-hidden border border-line ${portfolio ? 'aspect-[4/3]' : 'aspect-square'}`}>
+                <div className="photo-tile relative aspect-[4/3] overflow-hidden border border-line">
                   <div className="photo-reveal absolute inset-0">
                     <Image src={item.src} alt={item.title} fill sizes={sizes} className="object-cover" />
                   </div>

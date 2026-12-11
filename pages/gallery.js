@@ -87,7 +87,7 @@ export default function Gallery({ staticImages }) {
         }]}
       />
 
-      <PageHeader title="Galeri" description="Çalışmalarımızdan daha fazla örnekleri galeriden keşfedin" />
+      <PageHeader image="/gallery/arac-giydirme1.jpeg" title="Galeri" description="Çalışmalarımızdan daha fazla örnekleri galeriden keşfedin" />
       <section id="gallery-results" className="work-container section-space scroll-mt-16">
         <SectionHeading label="Galeri" title="Çalışmalarımız" description="Metropol Reklam olarak gerçekleştirdiğimiz yüzden fazla projeyi sizlerle paylaşıyoruz" />
         <CategoryFilters categories={ALL_CATEGORIES} value={category} onChange={changeCategory} />

@@ -7,7 +7,7 @@ import { contact } from '../../lib/siteContent';
 
 export default function Contact({ innerPage = false }) {
   return (
-    <section id="contact" className="section-space border-t border-line">
+    <section id="contact" className="section-space bg-paper-raised border-t border-line">
       <div className="work-container">
         <SectionHeading label="İletişim" title="Bize Ulaşın" description={innerPage ? undefined : "Profesyonel reklam çözümleri için bize ulaşın"} />
         <div className="grid gap-8 md:grid-cols-2 md:gap-16">

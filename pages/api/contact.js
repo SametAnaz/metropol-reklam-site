@@ -65,7 +65,7 @@ export default async function handler(req, res) {
     const data = await getResend().emails.send({
       from: 'onboarding@resend.dev',
       to: process.env.EMAIL_TO,
-      reply_to: email,
+      replyTo: email,
       subject: `Yeni İletişim Formu Mesajı - ${name.replace(/[\r\n]/g, ' ')}`,
       text: emailContent,
     });

@@ -161,7 +161,7 @@ html:has(.floating-actions) { scroll-padding-bottom: calc(8rem + env(safe-area-i
 }
 .nav-link:is(:hover, :focus-visible, [aria-current="page"])::after { transform: scaleX(1); }
 
-.work-hero { --slide-duration: 7s; min-height: clamp(34rem, 78svh, 52rem); }
+.work-hero { --slide-duration: 5.4s; min-height: clamp(34rem, 78svh, 52rem); }
 .hero-content { padding-block: 4rem 1.5rem; }
 .hero-photos { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
 .hero-slide { position: absolute; inset: 0; opacity: 0; }

@@ -6,23 +6,11 @@ import { Values } from '../components/home/About';
 import MainLayout from '../components/layouts/MainLayout';
 import PageHeader from '../components/ui/PageHeader';
 
-const team = [
-  {
-    "name": "Nurullah Anaz",
-    "role": "Kurucu & Genel Müdür",
-    "bio": "20 yıllık sektör deneyimiyle Metropol Reklam'ı kurmuş ve büyütmüştür. Vizyoner yaklaşımı ve sektör tecrübesiyle firmanın sürekli büyümesini sağlamıştır."
-  },
-  {
-    "name": "Samet Anaz",
-    "role": "Yazılım Mühendisi & Dijital Stratejist",
-    "bio": "Modern web teknolojileri konusundaki uzmanlığıyla, işletmelerin dijital dönüşümlerine öncülük ediyor. React ve Next.js ekosisteminde geliştirdiği yenilikçi çözümlerle markaların online varlığını güçlendiriyor ve kullanıcı deneyimini optimize ediyor."
-  },
-  {
-    "name": "Mırtaza Yanaz",
-    "role": "Üretim Müdürü",
-    "bio": "15+ yıllık üretim tecrübesi ile sektörün inceliklerini bilen, yüksek kalite standartlarını koruyarak müşteri memnuniyetini en üst seviyede tutan üretim süreçlerinin sorumlusu."
-  }
-];
+const founder = {
+  name: "Nurullah Anaz",
+  role: "Kurucu & Genel Müdür",
+  bio: "Metropol Reklam'ı kurmuş ve büyütmüştür. Vizyoner yaklaşımı ve sektör tecrübesiyle firmanın sürekli büyümesini sağlamıştır."
+};
 
 export default function About() {
   return (
@@ -70,17 +58,12 @@ export default function About() {
         <div className="work-container"><SectionHeading dark label="Hakkımızda" title="Değerlerimiz" /><Values /></div>
       </section>
       <section className="section-space work-container">
-        <SectionHeading label="Metropol Reklam" title="Ekibimiz" />
-        <div className="grid items-start gap-8 md:grid-cols-2">
-          <PhotoTile src="/team/samet-anaz.jpg" title="Samet Anaz - Yazılım Mühendisi" caption sizes="(min-width: 1200px) 552px, (min-width: 768px) 47vw, 94vw" />
-          <div className="divide-y divide-line">{team.map(person => (
-            <article key={person.name} className="pb-5 [&+article]:pt-5">
-              <h3 className="tile-title">{person.name}</h3>
-              <p className="my-2 font-semibold">{person.role}</p>
-              <p className="text-muted">{person.bio}</p>
-            </article>
-          ))}</div>
-        </div>
+        <SectionHeading label="Metropol Reklam" title="Kurucumuz" />
+        <article className="max-w-2xl border-l-2 border-primary pl-5">
+          <h3 className="tile-title">{founder.name}</h3>
+          <p className="my-2 font-semibold">{founder.role}</p>
+          <p className="text-muted">{founder.bio}</p>
+        </article>
       </section>
       <CtaBand title="Projeleriniz İçin Hazırız"
         description="Markanızı öne çıkarmak ve görünürlüğünüzü artırmak için profesyonel çözümlerimizden faydalanın."

@@ -27,7 +27,7 @@ export default function About() {
       <div className="work-container grid items-center gap-8 md:grid-cols-2 md:gap-12">
         <PhotoTile feature src="/gallery/random11.jpeg" title="Tabela atölyesinde üretim" sizes="(min-width: 1200px) 544px, (min-width: 768px) 46vw, 94vw" className="aspect-[4/3] md:aspect-[3/4]" />
         <div>
-          <SectionHeading label="Hakkımızda" title="Neden Metropol" description="Metropol Reklam olarak, 15 yılı aşkın tecrübemizle reklam ve tanıtım sektöründe hizmet vermekteyiz." />
+          <SectionHeading label="Hakkımızda" title="Neden Metropol" description="Metropol Reklam olarak, 24 yıllık tecrübemizle reklam ve tanıtım sektöründe hizmet vermekteyiz." />
           <Values numbered />
           <Button href="/about" variant="outline" arrow>Hakkımızda</Button>
         </div>

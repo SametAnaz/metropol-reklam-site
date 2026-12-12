@@ -50,7 +50,7 @@ export default function About() {
       <section className="section-space work-container grid items-center gap-8 md:grid-cols-2 md:gap-12">
         <div>
           <SectionHeading label="Hakkımızda" title="Biz Kimiz?" />
-          <p className="mt-4 text-muted">Metropol Reklam olarak, 15 yılı aşkın tecrübemizle reklam ve tanıtım sektöründe hizmet vermekteyiz. Modern teknolojiler ve yaratıcı çözümlerle müşterilerimizin markalarını güçlendirmeyi ve görünürlüklerini artırmayı hedefliyoruz.</p>
+          <p className="mt-4 text-muted">Metropol Reklam olarak, 24 yıllık tecrübemizle reklam ve tanıtım sektöründe hizmet vermekteyiz. Modern teknolojiler ve yaratıcı çözümlerle müşterilerimizin markalarını güçlendirmeyi ve görünürlüklerini artırmayı hedefliyoruz.</p>
           <p className="mt-4 text-muted">Profesyonel ekibimiz, her projeye özel yaklaşımla müşterilerimizin ihtiyaçlarını anlar ve en uygun çözümleri sunar. Kaliteli malzemeler ve son teknoloji ekipmanlarımızla her işi titizlikle gerçekleştiririz.</p>
           <p className="mt-4 text-muted">Amacımız, müşterilerimizin beklentilerinin ötesine geçerek uzun vadeli iş birlikleri kurmak ve markaların başarı hikayelerinin bir parçası olmaktır.</p>
         </div>

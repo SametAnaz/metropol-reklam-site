@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
 const figures = [
-  { value: 15, suffix: '+', label: 'Yıl tecrübe' },
+  { value: 24, suffix: '', label: 'Yıl tecrübe' },
   { value: 100, suffix: '+', label: 'Proje' },
   { value: 6, suffix: '', label: 'Gün açık' },
-  { value: 'Kuşadası', suffix: '', label: 'Aydın' },
+  { value: 'Kuşadası', suffix: '', label: 'Aydın Şubesi · Merkez Ankara' },
 ];
 
 export default function FactsStrip() {
